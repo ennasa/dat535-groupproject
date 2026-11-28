@@ -1,0 +1,32 @@
+{
+ "codes": [
+  {
+   "code": "03",
+   "name": "Oslo"
+  },
+  {
+   "code": "11",
+   "name": "Rogaland"
+  },
+  {
+   "code": "15",
+   "name": "Møre og Romsdal"
+  },
+  {
+   "code": "46",
+   "name": "Vestland"
+  },
+  {
+   "code": "55",
+   "name": "Troms"
+  },
+  {
+   "code": "56",
+   "name": "Finnmark"
+  },
+  {
+   "code": "18",
+   "name": "Nordland"
+  }
+ ]
+}

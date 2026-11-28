@@ -92,6 +92,9 @@ quality:
       column: catch_value_nok
       action: flag
       
+# Second source: SSB region code lists. Off by default; turned on in dev.yaml / prod.yaml.
+references: {}
+
 silver:
   allow_provisional_model: false
   approved_source_versions: {}

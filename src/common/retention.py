@@ -58,6 +58,16 @@ def _clean_period(period: str, ctx: RunContext, keep: int, removed: list[dict]) 
         if folder.name != newest and folder.is_dir():
             _remove(folder, removed)
 
+    # Several Silver builds of the newest version (e.g. before and after the SSB join):
+    # keep only the most recently built one, which is the one Gold uses.
+    builds = []
+    newest_folder = silver_period / f"period={period}" / newest
+    for marker in newest_folder.glob("model_version=*/_snapshot.json"):
+        snapshot = json.loads(marker.read_text(encoding="utf-8"))
+        builds.append((snapshot.get("built_at", ""), marker.parent))
+    for _, folder in sorted(builds, reverse=True)[1:]:
+        _remove(folder, removed)
+
 
 def _clean_gold(ctx: RunContext, removed: list[dict]) -> None:
     from gold.build import GOLD_MART

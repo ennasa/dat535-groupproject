@@ -8,3 +8,17 @@ spark:
 
 source:
   periods: ["2023", "2024", "2025"]   # 2024 and 2025 are still corrected nightly
+
+# Second source: SSB's municipality and county code lists (KLASS 131 and 104, CC BY 4.0).
+# Every municipality code is mapped to the region structure valid on target_date.
+references:
+  landing_municipality:
+    source_name: ssb_klass_kommuneinndeling
+    target_date: "2024-01-01"
+    from: "2020-01-01"
+    to: "2025-12-31"
+    municipality_codes_url: https://data.ssb.no/api/klass/v1/classifications/131/codesAt.json?date={target_date}
+    municipality_changes_url: https://data.ssb.no/api/klass/v1/classifications/131/changes.json?from={from}&to={to}
+    county_codes_url: https://data.ssb.no/api/klass/v1/classifications/104/codesAt.json?date={target_date}
+    min_match_ratio: 0.95   # fail Silver if fewer rows with a code match SSB
+    timeout_seconds: 60

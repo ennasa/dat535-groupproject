@@ -52,3 +52,13 @@ def test_no_secrets_in_config():
 def test_storage_root_can_be_overridden(monkeypatch):
     monkeypatch.setenv("PIPELINE_STORAGE_ROOT", "/tmp/custom")
     assert load_config("dev")["storage"]["root"] == "/tmp/custom"
+
+
+def test_ssb_references_are_on_in_dev_and_prod_only():
+    keys = {"target_date", "from", "to", "municipality_codes_url",
+            "municipality_changes_url", "county_codes_url"}
+    for env in ("dev", "prod"):
+        spec = load_config(env)["references"]["landing_municipality"]
+        assert keys <= set(spec)
+        assert spec["municipality_codes_url"].startswith("https://data.ssb.no/api/klass/")
+    assert load_config("test")["references"] == {}

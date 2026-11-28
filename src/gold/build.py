@@ -69,9 +69,30 @@ REQUIRED_SILVER_COLUMNS: frozenset[str] = frozenset(
 )
 
 
+# Columns added by the SSB join in Silver (silver/references.py), when it is configured
+SSB_COUNTY_CODE = "ref_landing_municipality_county_code"
+SSB_COUNTY_NAME = "ref_landing_municipality_county_name"
+
+
+def _county_columns(silver: DataFrame) -> tuple:
+    """County code and name for Gold: SSB's 2024 county where the join matched,
+    otherwise the source's own county (code padded to two digits, e.g. '3' -> '03')."""
+    source_code = F.when(
+        F.trim("landing_county_code").rlike("^[0-9]$"),
+        F.lpad(F.trim("landing_county_code"), 2, "0"),
+    ).otherwise(F.col("landing_county_code"))
+    if SSB_COUNTY_CODE not in silver.columns:
+        return source_code, F.col("landing_county_name")
+    return (
+        F.coalesce(F.col(SSB_COUNTY_CODE), source_code),
+        F.coalesce(F.col(SSB_COUNTY_NAME), F.col("landing_county_name")),
+    )
+
+
 def _with_dimension_keys(silver: DataFrame) -> DataFrame:
     unknown_code = F.lit("UNKNOWN")
     unknown_name = F.lit("Unknown / not supplied")
+    county_code, county_name = _county_columns(silver)
     normalized = (
         silver.withColumn(
             "gold_landing_country_code",
@@ -83,11 +104,11 @@ def _with_dimension_keys(silver: DataFrame) -> DataFrame:
         )
         .withColumn(
             "gold_landing_county_code",
-            F.coalesce("landing_county_code", unknown_code),
+            F.coalesce(county_code, unknown_code),
         )
         .withColumn(
             "gold_landing_county_name",
-            F.coalesce("landing_county_name", unknown_name),
+            F.coalesce(county_name, unknown_name),
         )
     )
     return (
@@ -214,6 +235,17 @@ def _silver_inputs(ctx: RunContext) -> list[tuple[Path, dict]]:
                 marker
                 for marker in candidates
                 if json.loads(marker.read_text(encoding="utf-8"))["source_sha256"] == newest
+            ]
+        if len(candidates) > 1:
+            # Several Silver builds of the same Bronze version (e.g. before and after the
+            # SSB region codes were added): use the most recently built one.
+            candidates = [
+                max(
+                    candidates,
+                    key=lambda marker: json.loads(marker.read_text(encoding="utf-8")).get(
+                        "built_at", ""
+                    ),
+                )
             ]
         if len(candidates) != 1:
             raise ValueError(

@@ -47,18 +47,20 @@ def write_json(path: Path, value: dict) -> None:
     os.replace(temporary, path)
 
 
-def write_manifest(ctx: RunContext, files: list[dict], result: LayerResult) -> Path:
+def write_manifest(
+    ctx: RunContext, files: list[dict], result: LayerResult, references: list[dict] | None = None
+) -> Path:
     path = Path(layer_path(ctx.config, "manifests")) / f"{ctx.run_id}.json"
-    write_json(
-        path,
-        {
-            "run_id": ctx.run_id,
-            "env": ctx.env,
-            "started_at": ctx.started_at.isoformat(),
-            "files": files,
-            "layers": [asdict(result)],
-        },
-    )
+    value = {
+        "run_id": ctx.run_id,
+        "env": ctx.env,
+        "started_at": ctx.started_at.isoformat(),
+        "files": files,
+        "layers": [asdict(result)],
+    }
+    if references:
+        value["references"] = references
+    write_json(path, value)
     return path
 
 

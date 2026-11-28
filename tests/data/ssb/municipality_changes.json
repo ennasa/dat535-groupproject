@@ -1,0 +1,53 @@
+{
+ "codeChanges": [
+  {
+   "oldCode": "5401",
+   "oldName": "Tromsø",
+   "newCode": "5501",
+   "newName": "Tromsø",
+   "changeOccurred": "2024-01-01"
+  },
+  {
+   "oldCode": "1902",
+   "oldName": "Tromsø",
+   "newCode": "5401",
+   "newName": "Tromsø",
+   "changeOccurred": "2020-01-01"
+  },
+  {
+   "oldCode": "5403",
+   "oldName": "Alta",
+   "newCode": "5603",
+   "newName": "Alta",
+   "changeOccurred": "2024-01-01"
+  },
+  {
+   "oldCode": "1507",
+   "oldName": "Ålesund",
+   "newCode": "1508",
+   "newName": "Ålesund",
+   "changeOccurred": "2024-01-01"
+  },
+  {
+   "oldCode": "1507",
+   "oldName": "Ålesund",
+   "newCode": "1580",
+   "newName": "Haram",
+   "changeOccurred": "2024-01-01"
+  },
+  {
+   "oldCode": "9998",
+   "oldName": "Test across counties",
+   "newCode": "1103",
+   "newName": "Stavanger",
+   "changeOccurred": "2024-01-01"
+  },
+  {
+   "oldCode": "9998",
+   "oldName": "Test across counties",
+   "newCode": "4601",
+   "newName": "Bergen",
+   "changeOccurred": "2024-01-01"
+  }
+ ]
+}

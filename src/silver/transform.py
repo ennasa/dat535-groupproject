@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
 from collections.abc import Callable, Mapping
+from datetime import datetime, timezone
 from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -20,6 +22,12 @@ from silver.enrich import DERIVED_COLUMNS, enrich
 from silver.model import APPROVAL_STATUS, MODEL_VERSION
 from silver.quality_report import build_period_report, report_path, write_report
 from silver.quarantine import write_rejected
+from silver.references import (
+    LANDING_MUNICIPALITY,
+    load_references,
+    match_summary,
+    normalize_municipality_code,
+)
 
 log = logging.getLogger(__name__)
 
@@ -60,7 +68,22 @@ def _completed_bronze_snapshot(period: str, ctx: RunContext) -> tuple[Path, str]
     return records, sha256
 
 
-def _silver_snapshot_path(period: str, source_sha256: str, ctx: RunContext) -> Path:
+def _silver_model_version(reference_versions: dict[str, str]) -> str:
+    """The Silver model version, plus the SSB code-list version when one is joined.
+
+    A new code list then gives a new Silver folder, so Silver and Gold are rebuilt.
+    """
+    if not reference_versions:
+        return MODEL_VERSION
+    digest = hashlib.sha256(
+        json.dumps(reference_versions, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    return f"{MODEL_VERSION}+ssb-{digest[:12]}"
+
+
+def _silver_snapshot_path(
+    period: str, source_sha256: str, ctx: RunContext, model_version: str = MODEL_VERSION
+) -> Path:
     if not re.fullmatch(r"[0-9a-f]{64}", source_sha256):
         raise ValueError("Invalid source SHA-256")
     return (
@@ -68,7 +91,7 @@ def _silver_snapshot_path(period: str, source_sha256: str, ctx: RunContext) -> P
         / TABLE_NAME
         / f"period={period}"
         / f"source_version={source_sha256}"
-        / f"model_version={MODEL_VERSION}"
+        / f"model_version={model_version}"
     )
 
 
@@ -103,6 +126,19 @@ def _apply_quality(
     return accepted, rejected, results, "rules-engine"
 
 
+def _check_match_rate(summary: dict[str, int], ctx: RunContext) -> None:
+    """Fail Silver if too few municipality codes were found in SSB's code list."""
+    spec = (ctx.config.get("references") or {}).get(LANDING_MUNICIPALITY) or {}
+    minimum = spec.get("min_match_ratio")
+    if minimum is None or not summary.get("rows_with_code"):
+        return
+    ratio = summary["matched"] / summary["rows_with_code"]
+    if ratio < float(minimum):
+        raise RuntimeError(
+            f"Only {ratio:.4%} of municipality codes matched SSB; minimum is {float(minimum):.2%}"
+        )
+
+
 def run(
     spark: SparkSession,
     ctx: RunContext,
@@ -130,9 +166,14 @@ def run(
     messages: list[str] = []
     report: dict[str, dict] = {}
     try:
+        # Second source: SSB region codes from Bronze (config `references:`)
+        reference_versions: dict[str, str] = {}
+        if references is None and ctx.config.get("references"):
+            references, reference_versions = load_references(spark, ctx)
+        model_version = _silver_model_version(reference_versions)
         for period in periods:
             bronze_records, source_sha256 = _completed_bronze_snapshot(period, ctx)
-            destination = _silver_snapshot_path(period, source_sha256, ctx)
+            destination = _silver_snapshot_path(period, source_sha256, ctx, model_version)
             if (destination / "records" / "_SUCCESS").is_file() and (
                 destination / "_snapshot.json"
             ).is_file():
@@ -182,8 +223,13 @@ def run(
                     f"{ctx.config['quality']['max_reject_ratio']:.6f}"
                 )
 
+            joins_ssb = bool(references) and LANDING_MUNICIPALITY in references
+            if joins_ssb:
+                accepted = normalize_municipality_code(accepted)
             enriched = enrich(accepted, references).persist()
             rows_out = enriched.count()
+            reference_match = match_summary(enriched) if joins_ssb else {}
+            _check_match_rate(reference_match, ctx)
             table_root = Path(layer_path(ctx.config, "silver")).resolve() / TABLE_NAME
             table_root.mkdir(parents=True, exist_ok=True)
             with TemporaryDirectory(prefix=f".staging-{ctx.run_id}-", dir=table_root) as temporary:
@@ -202,11 +248,14 @@ def run(
                         "period": period,
                         "table": TABLE_NAME,
                         "source_sha256": source_sha256,
-                        "model_version": MODEL_VERSION,
+                        "model_version": model_version,
+                        "built_at": datetime.now(timezone.utc).isoformat(),
                         "model_approval": APPROVAL_STATUS,
                         "dedup_strategy": dedup_strategy,
                         "quality_mode": quality_mode,
                         "reference_tables": sorted((references or {}).keys()),
+                        "reference_versions": reference_versions,
+                        "reference_match": reference_match,
                         "derived_columns": list(DERIVED_COLUMNS),
                         "rows_in": rows_in,
                         "rows_after_clean": rows_cleaned,
