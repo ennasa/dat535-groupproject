@@ -273,9 +273,15 @@ def run(
             result.rows_out += rows_out
             result.outputs.append(str(destination))
             result.status = "success"
+            ssb = (
+                f"; SSB region codes matched {reference_match['matched']}"
+                f" of {reference_match['rows_with_code']} rows with a code"
+                if reference_match
+                else ""
+            )
             messages.append(
                 f"{period}: {rows_in} Bronze -> {rows_cleaned} clean -> "
-                f"{rows_out} Silver ({quality_mode})"
+                f"{rows_out} Silver ({quality_mode}){ssb}"
             )
             enriched.unpersist()
             rejected.unpersist()

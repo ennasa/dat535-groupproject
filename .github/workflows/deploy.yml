@@ -1,7 +1,7 @@
 name: Deploy
 
-# Manual only until the self-hosted runners exist (#6).
-# Later (#32): push to main -> dev, release tag v* -> prod.
+# Automatic: every push to main deploys to dev; a release tag (v1.0.0, ...) deploys to prod.
+# Manual: Actions -> Deploy -> Run workflow, pick dev or prod.
 on:
   workflow_dispatch:
     inputs:
@@ -10,16 +10,20 @@ on:
         type: choice
         options: [dev, prod]
         default: dev
-  # push:
-  #   branches: [main]
-  #   tags: ["v*"]
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+concurrency:
+  group: pipeline-vm          # never deploy while a pipeline run is using the VM
+  cancel-in-progress: false
 
 jobs:
   deploy:
-    runs-on: [self-hosted, "${{ inputs.environment }}"]
+    runs-on: [self-hosted, "${{ inputs.environment || (github.ref_type == 'tag' && 'prod') || 'dev' }}"]
     env:
-      PIPELINE_ENV: ${{ inputs.environment }}
-      PIPELINE_STORAGE_ROOT: /home/ubuntu/dat535/${{ inputs.environment }}
+      PIPELINE_ENV: ${{ inputs.environment || (github.ref_type == 'tag' && 'prod') || 'dev' }}
+      PIPELINE_STORAGE_ROOT: /home/ubuntu/dat535/${{ inputs.environment || (github.ref_type == 'tag' && 'prod') || 'dev' }}
     steps:
       - uses: actions/checkout@v4
 
