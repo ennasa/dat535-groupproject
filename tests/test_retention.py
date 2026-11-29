@@ -188,3 +188,33 @@ def test_prod_config_has_periods_and_retention():
     assert prod["source"]["periods"], "prod must process at least one catch year"
     assert prod["retention"]["enabled"] is True
     assert Path(prod["storage"]["root"]).is_absolute()
+
+
+def second_silver_build(source_folder, built_at="2026-11-28T00:00:00+00:00"):
+    """A newer Silver build of the same Bronze version, as after adding the SSB join."""
+    old = source_folder / "model_version=a5-proposal-1"
+    new = source_folder / "model_version=a5-proposal-1+ssb-123456789abc"
+    (new / "records").mkdir(parents=True)
+    (new / "records/_SUCCESS").write_text("")
+    snapshot = json.loads((old / "_snapshot.json").read_text())
+    snapshot.update({"model_version": new.name.split("=", 1)[1], "built_at": built_at})
+    (new / "_snapshot.json").write_text(json.dumps(snapshot))
+    return old, new
+
+
+def test_gold_uses_the_newest_silver_build(tmp_path):
+    ctx = make_ctx(tmp_path)
+    bronze_version(tmp_path, OLD, "2026-11-10T00:00:00+00:00")
+    _, new = second_silver_build(silver_version(tmp_path, OLD))
+    [(records, metadata)] = _silver_inputs(ctx)
+    assert records == new.resolve() / "records"
+    assert metadata["model_version"].endswith("+ssb-123456789abc")
+
+
+def test_silver_keeps_only_the_newest_build_of_a_version(tmp_path):
+    ctx = make_ctx(tmp_path)
+    bronze_version(tmp_path, OLD, "2026-11-10T00:00:00+00:00")
+    old, new = second_silver_build(silver_version(tmp_path, OLD))
+    apply_retention(ctx)
+    assert new.is_dir()
+    assert not old.exists()

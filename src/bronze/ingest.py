@@ -12,7 +12,7 @@ from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql.types import StringType, StructField, StructType
 
-from bronze import manifest, metadata, source
+from bronze import manifest, metadata, reference, source
 from bronze import schema as source_schema
 from common.contracts import LayerResult, RunContext
 
@@ -41,6 +41,7 @@ def run(spark: SparkSession, ctx: RunContext) -> LayerResult:
     periods = ctx.config["source"]["periods"]
     result = LayerResult("bronze", "skipped", message="No source periods configured")
     files: list[dict] = []
+    references: list[dict] = []
     schema_messages: list[str] = []
     schema_changed = False
     try:
@@ -155,6 +156,11 @@ def run(spark: SparkSession, ctx: RunContext) -> LayerResult:
                     rows_out,
                     fetched.sha256,
                 )
+        # Second source: SSB region code lists (config `references:`), versioned the same way
+        for record in reference.ingest_all(ctx):
+            references.append(record)
+            result.outputs.append(record["output"])
+            schema_messages.append(f"{record['reference']}: {record['status']}")
         if schema_changed:
             result.status = "failed"
         if periods:
@@ -164,5 +170,5 @@ def run(spark: SparkSession, ctx: RunContext) -> LayerResult:
         log.exception("run_id=%s layer=bronze status=failed", ctx.run_id)
         result.status = "failed"
         result.message = str(exc)
-    manifest.write_manifest(ctx, files, result)
+    manifest.write_manifest(ctx, files, result, references)
     return result

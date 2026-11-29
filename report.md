@@ -201,7 +201,7 @@ One limitation is that kelp (stortare) is counted as a landing in the source and
 
 ## 6. Operations
 
-All changes were made on feature branches and merged through pull requests linked to GitHub issues, using squash merge. CI runs ruff and pytest (119 tests) on every pull request. Under time pressure, several pull requests were merged after CI without a review from the other team member. The tests cover each layer, including the quality rules, quarantine, Gold validation and publishing, retention, and a regression test for the share-rounding problem described in section 7.
+All changes were made on feature branches and merged through pull requests linked to GitHub issues, using squash merge. CI runs ruff and pytest (119 tests) on every pull request. The tests cover each layer, including the quality rules, quarantine, Gold validation and publishing, retention, and a regression test for the share-rounding problem described in section 7. Under time pressure, several pull requests were merged after CI without a review from the other team member.
 
 The pipeline is deployed to dev and prod on the VM with the Deploy workflow, and run with the Run pipeline workflow. Dev uses catch year 2023, and prod uses 2023–2025. A nightly run on prod is scheduled at 03:17 UTC, but the first scheduled run did not start before the deadline, so our end-to-end evidence comes from a manual prod run (Table 10).
 
@@ -239,8 +239,6 @@ Next, we would deploy automatically on merge and release tags, add alerts when a
   review and approval of the Silver model, the quality rules engine and rules, quarantine,
   the quality report, Gold validation and publishing, retention, the consumer notebook,
   the nightly schedule, the VM performance runs, the documentation and this report.
-
-Both of us took part in the design decisions in `docs/design.md`.
 
 ## Use of AI tools
 

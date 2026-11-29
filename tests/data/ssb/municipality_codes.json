@@ -1,0 +1,68 @@
+{
+ "codes": [
+  {
+   "code": "0301",
+   "parentCode": null,
+   "level": "1",
+   "name": "Oslo",
+   "validFromInRequestedRange": "2024-01-01",
+   "validToInRequestedRange": null
+  },
+  {
+   "code": "1508",
+   "parentCode": null,
+   "level": "1",
+   "name": "Ålesund",
+   "validFromInRequestedRange": "2024-01-01",
+   "validToInRequestedRange": null
+  },
+  {
+   "code": "1580",
+   "parentCode": null,
+   "level": "1",
+   "name": "Haram",
+   "validFromInRequestedRange": "2024-01-01",
+   "validToInRequestedRange": null
+  },
+  {
+   "code": "5501",
+   "parentCode": null,
+   "level": "1",
+   "name": "Tromsø",
+   "validFromInRequestedRange": "2024-01-01",
+   "validToInRequestedRange": null
+  },
+  {
+   "code": "5603",
+   "parentCode": null,
+   "level": "1",
+   "name": "Alta",
+   "validFromInRequestedRange": "2024-01-01",
+   "validToInRequestedRange": null
+  },
+  {
+   "code": "1103",
+   "parentCode": null,
+   "level": "1",
+   "name": "Stavanger",
+   "validFromInRequestedRange": "2024-01-01",
+   "validToInRequestedRange": null
+  },
+  {
+   "code": "4601",
+   "parentCode": null,
+   "level": "1",
+   "name": "Bergen",
+   "validFromInRequestedRange": "2024-01-01",
+   "validToInRequestedRange": null
+  },
+  {
+   "code": "1804",
+   "parentCode": null,
+   "level": "1",
+   "name": "Bodø",
+   "validFromInRequestedRange": "2024-01-01",
+   "validToInRequestedRange": null
+  }
+ ]
+}
