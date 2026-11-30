@@ -14,8 +14,13 @@ catch year (about 1.1 million rows and 133 columns per year). The last three cat
 corrected almost every night, so the pipeline must keep the data correct as the source
 changes, without counting the same landings twice.
 
-> **Report:** [Project report](report.md): design choices, results, performance
-> analysis and limitations.
+**Second source:** [SSB KLASS](https://data.ssb.no/api/klass/v1/api-guide.html)
+municipality and county codes (CC BY 4.0), pulled as JSON from SSB's REST API. Silver
+uses them to map every landing to the 2024 county structure, so regions stay
+comparable across the 2024 county reform ([details](docs/ssb-references.md)).
+
+> **Report:** [Final project report (PDF)](docs/report.pdf). The earlier draft is kept
+> in [report.md](report.md).
 
 ![Architecture](docs/figures/architecture.png)
 
@@ -24,10 +29,11 @@ changes, without counting the same landings twice.
 | | Value |
 |---|---|
 | Catch year 2023 (dev) | 1,079,929 rows Bronze → Silver, 0 rejected, 188,580 rows flagged, 0 unreadable values |
-| Catch years 2023–2025 (prod) | 3,041,954 rows → 17,083 Gold facts, validated and published |
-| Gold (2023) | 5,496 facts (month × region × species); peak in March, low in December |
+| Catch years 2023–2025 (prod) | 3,041,955 rows → 17,625 Gold facts, validated and published |
+| SSB region codes | 99.71% of coded rows matched in 2023, 99.72% in prod (Silver fails below 95%) |
+| Gold (2023) | 6,038 facts (month × region × species); peak in March, low in December |
 | Performance (VM) | Optimized deduplication: −19.2% run time, −80.5% shuffle ([details](docs/performance.md)) |
-| Tests | 119 pytest tests, run by CI on every pull request |
+| Tests | 134 pytest tests, run by CI on every pull request |
 
 ## How it works
 
@@ -132,7 +138,7 @@ No secrets are needed. A test fails if a config key looks like a credential.
 | Runs on | self-hosted runner `dev` on the VM | self-hosted runner `prod` on the VM |
 | Storage | `~/dat535/dev` | `~/dat535/prod` |
 | Catch years | 2023 | 2023–2025 |
-| Deploy | Actions → Deploy → Run workflow | same |
+| Deploy | automatic on push to `main` | automatic on a `v*` tag (e.g. `v1.0.0`) |
 | Pipeline run | manual | manual and nightly at 03:17 UTC |
 
 Both environments share one VM (4 cores, 7.8 GB RAM); runs are queued one at a time.
@@ -146,7 +152,6 @@ Both environments share one VM (4 cores, 7.8 GB RAM); runs are queued one at a t
 
 ## Known limitations
 
-- Deploys are started manually; automatic deploy on merge or release tag is not enabled.
 - Spark runs in local mode on one VM with the default 1 GB driver memory, which causes spill.
 - Catch year 2023 has no rejected rows, so the reject and quarantine path is tested with
   sample data, not real data.
